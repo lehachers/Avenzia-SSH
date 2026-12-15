@@ -14,6 +14,6 @@ if ($process.ExitCode -ne 0) { throw "Échec de l’installation NSIS ($($proces
 
 Expand-Archive "artifacts/Avenzia-SSH-$version-windows-x64-portable.zip" $portable
 node .github/scripts/windows-smoke.mjs (Join-Path $installed 'avenzia-ssh.exe') Installed $version $Release.IsPresent
-if ($LASTEXITCODE -ne 0) { throw 'L’édition installable a échoué au test de démarrage.' }
+if ($LASTEXITCODE -ne 0) { throw "L’édition installable a échoué au test de démarrage." }
 node .github/scripts/windows-smoke.mjs (Join-Path $portable 'Avenzia SSH.exe') Portable $version $false
-if ($LASTEXITCODE -ne 0) { throw 'L’édition portable a échoué au test de démarrage.' }
+if ($LASTEXITCODE -ne 0) { throw "L’édition portable a échoué au test de démarrage." }
