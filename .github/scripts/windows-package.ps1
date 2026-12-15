@@ -12,6 +12,10 @@ $output = New-Item 'artifacts' -ItemType Directory -Force
 $arguments = @('--ci', '--target', $target, '--bundles', 'nsis', '--', '--locked')
 
 if ($Release) {
+    if ($env:GITHUB_REPOSITORY -notmatch '^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$') {
+        throw 'GITHUB_REPOSITORY doit contenir le propriétaire et le nom du dépôt.'
+    }
+    $releaseBase = "https://github.com/$env:GITHUB_REPOSITORY/releases"
     if ($env:GITHUB_REF_NAME -ne "v$version") {
         throw "Le tag doit correspondre à la version v$version."
     }
@@ -23,7 +27,7 @@ if ($Release) {
         plugins = @{
             updater = @{
                 pubkey = $env:AVENZIA_UPDATER_PUBLIC_KEY.Trim()
-                endpoints = @('https://github.com/BestGameClips/Avenzia-SSH/releases/latest/download/latest.json')
+                endpoints = @("$releaseBase/latest/download/latest.json")
                 windows = @{ installMode = 'passive' }
             }
         }
@@ -60,7 +64,7 @@ if ($Release) {
         platforms = @{
             'windows-x86_64' = @{
                 signature = $signature
-                url = "https://github.com/BestGameClips/Avenzia-SSH/releases/download/v$version/$setupName"
+                url = "$releaseBase/download/v$version/$setupName"
             }
         }
     } | ConvertTo-Json -Depth 8 | Set-Content (Join-Path $output.FullName 'latest.json') -Encoding utf8NoBOM

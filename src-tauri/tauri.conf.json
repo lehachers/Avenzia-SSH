@@ -3,7 +3,7 @@
   "productName": "Avenzia SSH",
   "mainBinaryName": "avenzia-ssh",
   "version": "0.1.0",
-  "identifier": "com.bestgameclips.avenziassh",
+  "identifier": "io.github.lehachers.avenziassh",
   "build": {
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://localhost:3000",

@@ -4,7 +4,7 @@ Avenzia SSH est un espace de travail pour gérer ses connexions distantes. Ce pr
 
 ## Windows x64
 
-Les versions publiées proposent deux téléchargements. [GitHub Releases](https://github.com/BestGameClips/Avenzia-SSH/releases)
+Les versions publiées proposent deux téléchargements. [GitHub Releases](https://github.com/lehachers/Avenzia-SSH/releases)
 
 | Distribution | Fichier | Profils et mises à jour |
 | --- | --- | --- |
