@@ -70,8 +70,14 @@ jobs:
       - run: npm ci
       - name: Déclarer le NDK pour Tauri et OpenSSL
         run: |
-          echo "NDK_HOME=$ANDROID_HOME/ndk/29.0.14206865" >> "$GITHUB_ENV"
-          echo "ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/29.0.14206865" >> "$GITHUB_ENV"
+          ndk="$ANDROID_HOME/ndk/29.0.14206865"
+          tools="$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          test -x "$tools/llvm-ranlib"
+          {
+            echo "NDK_HOME=$ndk"
+            echo "ANDROID_NDK_ROOT=$ndk"
+            echo "RANLIB_aarch64_linux_android=$tools/llvm-ranlib"
+          } >> "$GITHUB_ENV"
       - run: npm run tauri -- android init --ci --skip-targets-install
       - run: npm run tauri -- icon src-tauri/icons/source.png
       - run: npm run tauri -- android build --ci --debug --target aarch64 --apk
