@@ -71,6 +71,21 @@ struct Settings {
     version: String,
 }
 
+#[cfg(target_os = "windows")]
+#[derive(Serialize)]
+#[serde(tag = "status", rename_all = "camelCase")]
+enum StartupProbe<'a> {
+    Ready { portable: bool, updater: bool },
+    Failed { message: &'a str },
+}
+
+#[cfg(target_os = "windows")]
+fn startup_probe_path() -> Option<PathBuf> {
+    std::env::args_os()
+        .any(|argument| argument == "--verify-startup")
+        .then(|| std::env::temp_dir().join(format!("avenzia-startup-{}.json", std::process::id())))
+}
+
 #[derive(Clone, Serialize)]
 #[serde(tag = "type", rename_all = "camelCase")]
 enum Event {
@@ -91,14 +106,27 @@ enum Message {
 #[tauri::command]
 fn settings(app: tauri::AppHandle, workspace: State<'_, Workspace>) -> Result<Settings, Error> {
     let _guard = workspace.files.lock().map_err(Error::operation)?;
-    Ok(Settings {
+    let settings = Settings {
         profiles: ssh::load_json(&workspace.directory.join("profiles.json"))?,
         portable: workspace.portable,
         updater: cfg!(target_os = "windows")
             && !workspace.portable
             && app.config().plugins.0.contains_key("updater"),
         version: app.package_info().version.to_string(),
-    })
+    };
+
+    #[cfg(target_os = "windows")]
+    if let Some(path) = startup_probe_path() {
+        ssh::save_json(
+            &path,
+            &StartupProbe::Ready {
+                portable: settings.portable,
+                updater: settings.updater,
+            },
+        )?;
+    }
+
+    Ok(settings)
 }
 
 #[tauri::command]
@@ -329,6 +357,11 @@ fn report_startup_error(error: &tauri::Error) -> ! {
 
     let message = format!("Avenzia SSH n’a pas pu démarrer.\n\n{error}");
     eprintln!("{message}");
+    if let Some(path) = startup_probe_path() {
+        let _ = ssh::save_json(&path, &StartupProbe::Failed { message: &message });
+        std::process::exit(1);
+    }
+
     let title: Vec<u16> = "Avenzia SSH".encode_utf16().chain([0]).collect();
     let message: Vec<u16> = message.encode_utf16().chain([0]).collect();
     // Both strings are null-terminated and remain alive for the duration of the call.

@@ -30,6 +30,8 @@ jobs:
   windows:
     name: Windows x64 · installateur et portable
     runs-on: windows-latest
+    env:
+      CARGO_PROFILE_RELEASE_OPT_LEVEL: '1'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -40,7 +42,11 @@ jobs:
         with:
           targets: x86_64-pc-windows-msvc
       - run: npm ci
-      - run: ./.github/scripts/windows-package.ps1
+      - uses: Swatinem/rust-cache@v2
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - id: windows-packages
+        run: ./.github/scripts/windows-package.ps1
       - name: Vérifier le démarrage des deux éditions Windows
         timeout-minutes: 5
         run: ./.github/scripts/windows-smoke.ps1
@@ -49,6 +55,12 @@ jobs:
           name: Avenzia-SSH-Windows-x64
           path: artifacts/*
           if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: failure() && steps.windows-packages.outcome == 'success'
+        with:
+          name: Avenzia-SSH-Windows-diagnostic
+          path: ${{ runner.temp }}/avenzia-smoke-*/**/*-stderr.txt
+          if-no-files-found: ignore
 
   android:
     name: Android · APK de test ARM64
