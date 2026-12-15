@@ -30,6 +30,9 @@ jobs:
           AVENZIA_UPDATER_PUBLIC_KEY: ${{ vars.AVENZIA_UPDATER_PUBLIC_KEY }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+      - name: Vérifier le démarrage des deux éditions Windows
+        timeout-minutes: 5
+        run: ./.github/scripts/windows-smoke.ps1 -Release
       - uses: actions/upload-artifact@v4
         with:
           name: windows-release

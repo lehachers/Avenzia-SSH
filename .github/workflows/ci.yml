@@ -41,6 +41,9 @@ jobs:
           targets: x86_64-pc-windows-msvc
       - run: npm ci
       - run: ./.github/scripts/windows-package.ps1
+      - name: Vérifier le démarrage des deux éditions Windows
+        timeout-minutes: 5
+        run: ./.github/scripts/windows-smoke.ps1
       - uses: actions/upload-artifact@v4
         with:
           name: Avenzia-SSH-Windows-x64

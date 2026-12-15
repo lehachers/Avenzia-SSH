@@ -28,12 +28,8 @@ struct Workspace {
 impl Workspace {
     fn new(app: &tauri::AppHandle) -> tauri::Result<Self> {
         #[cfg(target_os = "windows")]
-        if let Ok(executable) = std::env::current_exe() {
-            if let Some(parent) = executable.parent() {
-                if parent.join("portable.flag").is_file() {
-                    return Ok(Self::at(parent.join("data"), true));
-                }
-            }
+        if let Some(directory) = portable_directory() {
+            return Ok(Self::at(directory, true));
         }
         Ok(Self::at(app.path().app_local_data_dir()?, false))
     }
@@ -54,6 +50,16 @@ impl Workspace {
             }
         }
     }
+}
+
+#[cfg(target_os = "windows")]
+fn portable_directory() -> Option<PathBuf> {
+    let executable = std::env::current_exe().ok()?;
+    let directory = executable.parent()?;
+    directory
+        .join("portable.flag")
+        .is_file()
+        .then(|| directory.join("data"))
 }
 
 #[derive(Serialize)]
@@ -286,11 +292,17 @@ fn close_session(workspace: State<'_, Workspace>, id: String) {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    let context = tauri::generate_context!();
     let builder = tauri::Builder::default();
     #[cfg(target_os = "windows")]
-    let builder = builder.plugin(tauri_plugin_updater::Builder::new().build());
+    let builder =
+        if portable_directory().is_none() && context.config().plugins.0.contains_key("updater") {
+            builder.plugin(tauri_plugin_updater::Builder::new().build())
+        } else {
+            builder
+        };
 
-    builder
+    let result = builder
         .setup(|app| {
             let workspace = Workspace::new(app.handle())?;
             app.manage(workspace);
@@ -304,6 +316,34 @@ pub fn run() {
             terminal_resize,
             close_session,
         ])
-        .run(tauri::generate_context!())
-        .expect("Avenzia SSH n’a pas pu démarrer");
+        .run(context);
+
+    if let Err(error) = result {
+        report_startup_error(&error);
+    }
+}
+
+#[cfg(target_os = "windows")]
+fn report_startup_error(error: &tauri::Error) -> ! {
+    use windows_sys::Win32::UI::WindowsAndMessaging::{MessageBoxW, MB_ICONERROR, MB_OK};
+
+    let message = format!("Avenzia SSH n’a pas pu démarrer.\n\n{error}");
+    eprintln!("{message}");
+    let title: Vec<u16> = "Avenzia SSH".encode_utf16().chain([0]).collect();
+    let message: Vec<u16> = message.encode_utf16().chain([0]).collect();
+    // Both strings are null-terminated and remain alive for the duration of the call.
+    unsafe {
+        MessageBoxW(
+            std::ptr::null_mut(),
+            message.as_ptr(),
+            title.as_ptr(),
+            MB_OK | MB_ICONERROR,
+        );
+    }
+    std::process::exit(1);
+}
+
+#[cfg(not(target_os = "windows"))]
+fn report_startup_error(error: &tauri::Error) -> ! {
+    panic!("Avenzia SSH n’a pas pu démarrer. {error}");
 }
