@@ -1,0 +1,106 @@
+name: Compilation multiplateforme
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Interface et moteur SSH
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+      - run: npm ci
+      - run: npm run build
+      - run: cargo fmt --all --check
+      - run: cargo test --locked -p avenzia-ssh-core
+
+  windows:
+    name: Windows x64 · installateur et portable
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+      - run: npm ci
+      - run: ./.github/scripts/windows-package.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Avenzia-SSH-Windows-x64
+          path: artifacts/*
+          if-no-files-found: error
+
+  android:
+    name: Android · APK de test ARM64
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: npm ci
+      - name: Préparer Android
+        run: |
+          sdkmanager 'ndk;27.2.12479018'
+          echo "NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
+      - run: npm run tauri -- android init --ci --skip-targets-install
+      - run: npm run tauri -- icon src-tauri/icons/source.png
+      - run: npm run tauri -- android build --ci --debug --target aarch64 --apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Avenzia-SSH-Android-ARM64-debug
+          path: src-tauri/gen/android/app/build/outputs/apk/**/*.apk
+          if-no-files-found: error
+
+  ios:
+    name: iOS · archive de compilation
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios
+      - run: npm ci
+      - run: npm run tauri -- ios init --ci --skip-targets-install
+      - run: npm run tauri -- icon src-tauri/icons/source.png
+      - run: npm run tauri -- ios build --ci --target aarch64 --no-sign --archive-only
+      - name: Compresser l’archive iOS
+        run: |
+          archive="$(find src-tauri/gen -type d -name '*.xcarchive' -print -quit)"
+          test -n "$archive"
+          ditto -c -k --sequesterRsrc --keepParent "$archive" ios-unsigned.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Avenzia-SSH-iOS-Archive-non-signee
+          path: ios-unsigned.zip
+          if-no-files-found: error

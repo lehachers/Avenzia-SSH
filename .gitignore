@@ -1,0 +1,8 @@
+/target/
+/node_modules/
+/dist/
+/artifacts/
+/src-tauri/gen/
+/src-tauri/.tauri-ci.json
+.idea/
+.DS_Store

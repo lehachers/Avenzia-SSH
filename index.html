@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#12121b" />
+    <title>Avenzia SSH</title>
+  </head>
+  <body>
+    <div class="workspace">
+      <aside class="sidebar" id="sidebar" aria-label="Connexions SSH">
+        <header class="brand">
+          <div class="logo" aria-hidden="true">A</div>
+          <div><strong>Avenzia</strong> <span>SSH</span><small>Espace de travail</small></div>
+        </header>
+        <button type="button" class="primary sidebar-action" id="new-profile">＋ Nouveau profil</button>
+        <div class="section-title">
+          <h2>Profils SSH</h2><span id="profile-count">0</span>
+        </div>
+        <div id="profiles"><p class="quiet profile-empty">Les hôtes enregistrés apparaîtront ici.</p></div>
+        <footer class="sidebar-footer">
+          <button type="button" id="updates" hidden>Vérifier les mises à jour</button>
+          <div class="mode"><span class="mode-dot"></span><span id="app-mode">Avenzia SSH</span></div>
+        </footer>
+      </aside>
+
+      <main class="main">
+        <header class="topbar">
+          <button type="button" id="toggle-sidebar" class="compact-only" aria-controls="sidebar" aria-expanded="false">Profils</button>
+          <h1>Terminal</h1>
+          <button type="button" id="quick-connect" class="secondary"><span aria-hidden="true">↗</span> Connexion rapide</button>
+        </header>
+        <div id="tabs" class="tabs" aria-label="Sessions SSH" hidden></div>
+        <div id="panes" class="panes">
+          <section class="welcome" id="welcome">
+            <div class="welcome-card">
+              <div class="terminal-art" aria-hidden="true">
+                <div class="terminal-art-top"><i></i><i></i><i></i></div>
+                <span>›</span><b></b>
+              </div>
+              <h2>Connectez-vous à un hôte</h2>
+              <p>Ouvrez une session SSH ou enregistrez un profil pour retrouver votre hôte ici.</p>
+              <button type="button" id="welcome-connect" class="primary">Ouvrir une session SSH <span aria-hidden="true">→</span></button>
+            </div>
+          </section>
+        </div>
+        <div id="mobile-keys" class="mobile-keys" aria-label="Touches du terminal" hidden>
+          <button type="button" data-key="esc">Esc</button>
+          <button type="button" data-key="tab">Tab</button>
+          <button type="button" data-key="ctrl">Ctrl</button>
+          <button type="button" data-key="up" aria-label="Flèche haut">↑</button>
+          <button type="button" data-key="down" aria-label="Flèche bas">↓</button>
+          <button type="button" data-key="left" aria-label="Flèche gauche">←</button>
+          <button type="button" data-key="right" aria-label="Flèche droite">→</button>
+        </div>
+        <footer class="statusbar"><p id="status" role="status">Prêt</p><span id="session-count">0 session</span></footer>
+      </main>
+    </div>
+
+    <dialog id="connection-dialog" aria-labelledby="dialog-title">
+      <form id="connection-form">
+        <header class="dialog-header"><h2 id="dialog-title">Connexion SSH</h2><button type="button" id="cancel-dialog" class="icon-button" aria-label="Fermer">×</button></header>
+        <label id="label-field">Nom du profil<input name="label" placeholder="Serveur de développement" maxlength="160" /></label>
+        <div class="address-fields">
+          <label>Hôte<input name="host" placeholder="serveur.example.net" required maxlength="255" autocapitalize="off" spellcheck="false" /></label>
+          <label>Port<input name="port" type="number" value="22" min="1" max="65535" required /></label>
+        </div>
+        <label>Utilisateur<input name="username" required maxlength="160" autocapitalize="off" spellcheck="false" /></label>
+        <div id="credentials">
+          <label>Authentification
+            <select name="method">
+              <option value="password">Mot de passe</option>
+              <option value="key">Clé privée</option>
+            </select>
+          </label>
+          <label id="password-field">Mot de passe<input name="password" type="password" autocomplete="off" /></label>
+          <div id="key-fields" hidden>
+            <label>Fichier de clé privée<input type="file" name="keyFile" /></label>
+            <label>Phrase secrète<input type="password" name="passphrase" autocomplete="off" /></label>
+          </div>
+        </div>
+        <section id="host-warning" class="host-warning" hidden>
+          <strong id="host-warning-title"></strong>
+          <p id="host-warning-detail"></p>
+          <code id="fingerprint"></code>
+          <label id="trust-label" class="check"><input name="trust" type="checkbox" /> J’ai vérifié cette empreinte auprès de mon administrateur.</label>
+        </section>
+        <p id="dialog-error" role="alert" hidden></p>
+        <footer class="dialog-actions">
+          <button type="button" id="delete-profile" class="danger" hidden>Supprimer le profil</button>
+          <button type="submit" class="primary" id="submit-connection">Se connecter</button>
+        </footer>
+      </form>
+    </dialog>
+    <script type="module" src="/frontend/main.js"></script>
+  </body>
+</html>
