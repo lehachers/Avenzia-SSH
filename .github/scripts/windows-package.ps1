@@ -41,7 +41,8 @@ if ($LASTEXITCODE -ne 0) { throw 'Échec de la compilation Windows.' }
 $installers = @(Get-ChildItem "$buildDir/bundle/nsis" -Filter '*setup.exe')
 if ($installers.Count -ne 1) { throw 'Un installateur NSIS était attendu.' }
 $setupName = "Avenzia-SSH-$version-windows-x64-setup.exe"
-Copy-Item $installers[0].FullName (Join-Path $output.FullName $setupName)
+$setupPath = Join-Path $output.FullName $setupName
+Copy-Item $installers[0].FullName $setupPath
 
 $portableDir = New-Item -Path (Join-Path $env:RUNNER_TEMP 'avenzia-portable') -ItemType Directory -Force
 Copy-Item "$buildDir/avenzia-ssh.exe" (Join-Path $portableDir.FullName 'Avenzia SSH.exe')
@@ -55,10 +56,13 @@ WebView2 Runtime doit être disponible sur le PC.
 $zip = Join-Path $output.FullName "Avenzia-SSH-$version-windows-x64-portable.zip"
 Compress-Archive -Path (Join-Path $portableDir.FullName '*') -DestinationPath $zip -Force
 
+$packagePaths = @($setupPath, $zip)
 if ($Release) {
     $signature = (Get-Content "$($installers[0].FullName).sig" -Raw).Trim()
     if (-not $signature) { throw 'Signature de mise à jour introuvable.' }
-    Set-Content (Join-Path $output.FullName "$setupName.sig") $signature -Encoding ascii
+    $signaturePath = Join-Path $output.FullName "$setupName.sig"
+    $manifestPath = Join-Path $output.FullName 'latest.json'
+    Set-Content $signaturePath $signature -Encoding ascii
     @{
         version = $version
         platforms = @{
@@ -67,9 +71,10 @@ if ($Release) {
                 url = "$releaseBase/download/v$version/$setupName"
             }
         }
-    } | ConvertTo-Json -Depth 8 | Set-Content (Join-Path $output.FullName 'latest.json') -Encoding utf8NoBOM
+    } | ConvertTo-Json -Depth 8 | Set-Content $manifestPath -Encoding utf8NoBOM
+    $packagePaths += @($signaturePath, $manifestPath)
 }
 
-Get-ChildItem $output.FullName -File -Exclude 'SHA256SUMS.txt' | Sort-Object Name | ForEach-Object {
+Get-Item -LiteralPath $packagePaths | Sort-Object Name | ForEach-Object {
     "$((Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant())  $($_.Name)"
 } | Set-Content (Join-Path $output.FullName 'SHA256SUMS.txt') -Encoding ascii
