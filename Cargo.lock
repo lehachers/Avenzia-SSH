@@ -112,6 +112,7 @@ name = "avenzia-ssh-core"
 version = "0.1.0"
 dependencies = [
  "base64 0.22.1",
+ "libz-sys",
  "serde",
  "serde_json",
  "ssh2",
