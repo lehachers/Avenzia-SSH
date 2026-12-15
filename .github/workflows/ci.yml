@@ -62,15 +62,16 @@ jobs:
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '21'
       - uses: android-actions/setup-android@v3
         with:
-          packages: 'platform-tools platforms;android-37 ndk;29.0.13846066'
+          cmdline-tools-version: '17093898'
+          packages: 'platform-tools platforms;android-37.0 ndk;29.0.14206865'
       - run: npm ci
       - name: Déclarer le NDK pour Tauri et OpenSSL
         run: |
-          echo "NDK_HOME=$ANDROID_HOME/ndk/29.0.13846066" >> "$GITHUB_ENV"
-          echo "ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/29.0.13846066" >> "$GITHUB_ENV"
+          echo "NDK_HOME=$ANDROID_HOME/ndk/29.0.14206865" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/29.0.14206865" >> "$GITHUB_ENV"
       - run: npm run tauri -- android init --ci --skip-targets-install
       - run: npm run tauri -- icon src-tauri/icons/source.png
       - run: npm run tauri -- android build --ci --debug --target aarch64 --apk

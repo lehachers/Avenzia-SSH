@@ -70,6 +70,6 @@ if ($Release) {
     } | ConvertTo-Json -Depth 8 | Set-Content (Join-Path $output.FullName 'latest.json') -Encoding utf8NoBOM
 }
 
-Get-ChildItem $output.FullName -File | Sort-Object Name | ForEach-Object {
+Get-ChildItem $output.FullName -File -Exclude 'SHA256SUMS.txt' | Sort-Object Name | ForEach-Object {
     "$((Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant())  $($_.Name)"
 } | Set-Content (Join-Path $output.FullName 'SHA256SUMS.txt') -Encoding ascii
